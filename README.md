@@ -1,21 +1,112 @@
-# Next.js template
+# Redis Pub/Sub Learning App
 
-This is a Next.js template with shadcn/ui.
+Simple Redis Pub/Sub demo with:
+- CLI publisher/subscriber scripts
+- Next.js home page UI for real-time publish + live feed
 
-## Adding components
+## 1) Prerequisites
 
-To add components to your app, run the following command:
+- Node.js 20+
+- `pnpm`
+- Docker (for local Redis)
+
+Start Redis:
 
 ```bash
-npx shadcn@latest add button
+docker run --name redis-local -p 6379:6379 -d redis:7
 ```
 
-This will place the ui components in the `components` directory.
+If `redis-local` already exists:
 
-## Using components
+```bash
+docker start redis-local
+```
 
-To use the components in your app, import them as follows:
+Install dependencies:
 
-```tsx
-import { Button } from "@/components/ui/button";
+```bash
+pnpm install
+```
+
+## 2) Run the Browser Demo (Recommended)
+
+```bash
+pnpm dev
+```
+
+Open `http://localhost:3000`.
+
+What you should see:
+- Connection status (`connecting`, `connected`, or `offline`)
+- Message input + `Publish` button
+- Live events panel updating in real time
+
+## 3) Run the CLI Demo
+
+Terminal 1 (subscriber):
+
+```bash
+pnpm pubsub:sub
+```
+
+Terminal 2 (publisher):
+
+```bash
+pnpm pubsub:pub "hello world"
+pnpm pubsub:pub "another message"
+```
+
+Subscriber terminal should print both messages with timestamps.
+
+## 4) Environment Variables
+
+- `REDIS_URL` (default: `redis://127.0.0.1:6379`)
+- `REDIS_CHANNEL` (default: `learning:chat`)
+
+Examples:
+
+```bash
+REDIS_CHANNEL=my-room pnpm pubsub:sub
+REDIS_CHANNEL=my-room pnpm pubsub:pub "message for my-room"
+REDIS_CHANNEL=my-room pnpm dev
+```
+
+## 5) Project Map
+
+- `app/page.tsx`: Home page UI
+- `components/pubsub-demo.tsx`: Client UI (publish form + live feed)
+- `app/api/pubsub/publish/route.ts`: Publish endpoint
+- `app/api/pubsub/events/route.ts`: SSE endpoint for live subscription
+- `lib/redis.ts`: Shared Redis client helpers
+- `scripts/subscriber.mjs`: CLI subscriber
+- `scripts/publisher.mjs`: CLI publisher
+
+## 6) Troubleshooting
+
+Redis not reachable:
+
+```bash
+docker ps
+docker logs redis-local
+```
+
+If port `6379` is busy, run Redis on another port and set `REDIS_URL`:
+
+```bash
+docker run --name redis-local-alt -p 6380:6379 -d redis:7
+REDIS_URL=redis://127.0.0.1:6380 pnpm dev
+```
+
+## 7) Stop / Cleanup
+
+Stop Redis:
+
+```bash
+docker stop redis-local
+```
+
+Remove Redis container:
+
+```bash
+docker rm redis-local
 ```
